@@ -1,0 +1,83 @@
+name: Deploy to Cloudflare
+
+# tracker.healthyinsight.eu runs as the Cloudflare Worker `path-by-hi`
+# (static assets only). Same pattern as EmenaiHQ/emenai:
+#   - pull request: build + upload a preview version (own workers.dev URL)
+#   - push to main: build + deploy to production
+#
+# Required repo secrets:
+#   CLOUDFLARE_API_TOKEN   template "Edit Cloudflare Workers"
+#   CLOUDFLARE_ACCOUNT_ID
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cloudflare-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'production' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Public client values, inlined into the bundle at build time (same values
+  # as the Vercel project's env).
+  VITE_SUPABASE_URL: https://sbfkoeozczzgyvakxozh.supabase.co
+  VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNiZmtvZW96Y3p6Z3l2YWt4b3poIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM0OTIxODQsImV4cCI6MjA4OTA2ODE4NH0.BOnu8xOrjRFRCBgwbO78mW8bAW2mj8MeRtjkWIcLuMc
+  VITE_STRAVA_CLIENT_ID: '248247'
+
+jobs:
+  preview:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - name: Upload preview version
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is missing in repo secrets."
+            exit 1
+          fi
+          # Preview versions need an existing Worker. The first time, create it
+          # on workers.dev only (wrangler.jsonc has no custom domain yet).
+          if ! npx wrangler deployments list >/dev/null 2>&1; then
+            echo "Worker does not exist yet, creating it on workers.dev"
+            npx wrangler deploy
+          fi
+          ALIAS="pr-${{ github.event.pull_request.number }}"
+          OUT=$(npx wrangler versions upload --preview-alias "$ALIAS" 2>&1) || { echo "$OUT"; exit 1; }
+          echo "$OUT"
+          URL=$(grep -o "https://$ALIAS-[^ ]*workers\.dev" <<<"$OUT" | head -n1)
+          echo "### Preview: ${URL:-no URL found}" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - name: Deploy to Cloudflare Workers (production)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is missing in repo secrets."
+            exit 1
+          fi
+          npx wrangler deploy
