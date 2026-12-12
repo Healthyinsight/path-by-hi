@@ -137,7 +137,7 @@ export default function PrivacyPolicy() {
           <BulletList
             items={[
               "Supabase: Database, authentication, backend. Location: EU (Frankfurt)",
-              "Vercel: App hosting and delivery. Technical data only. Location: Global CDN (EU primary)",
+              "Cloudflare: App hosting and delivery. Technical data only. Location: Global CDN",
               "Garmin Health API: Syncing wearable fitness data. OAuth tokens. Location: Garmin servers (US/EU)",
               "Google OAuth: Optional sign-in method. Email address. Location: Google servers",
               "Resend: Transactional email (magic links). Email address. Location: US (AWS)",
