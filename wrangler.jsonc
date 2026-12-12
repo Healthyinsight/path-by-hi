@@ -11,8 +11,7 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application"
   },
-  // Custom domain is added at cutover, once the worker is verified on
-  // workers.dev and the old DNS record pointing at Vercel is removed:
-  // "routes": [{ "pattern": "tracker.healthyinsight.eu", "custom_domain": true }],
+  // Custom domain: Cloudflare owns the DNS record for this name.
+  "routes": [{ "pattern": "tracker.healthyinsight.eu", "custom_domain": true }],
   "observability": { "enabled": true }
 }
