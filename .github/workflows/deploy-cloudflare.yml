@@ -21,8 +21,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Public client values, inlined into the bundle at build time (same values
-  # as the Vercel project's env).
+  # Public client values, inlined into the bundle at build time.
   VITE_SUPABASE_URL: https://sbfkoeozczzgyvakxozh.supabase.co
   VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNiZmtvZW96Y3p6Z3l2YWt4b3poIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM0OTIxODQsImV4cCI6MjA4OTA2ODE4NH0.BOnu8xOrjRFRCBgwbO78mW8bAW2mj8MeRtjkWIcLuMc
   VITE_STRAVA_CLIENT_ID: '248247'
