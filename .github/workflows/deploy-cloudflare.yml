@@ -48,6 +48,12 @@ jobs:
             echo "::error::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is missing in repo secrets."
             exit 1
           fi
+          # Preview versions need an existing Worker. The first time, create it
+          # on workers.dev only (wrangler.jsonc has no custom domain yet).
+          if ! npx wrangler deployments list >/dev/null 2>&1; then
+            echo "Worker does not exist yet, creating it on workers.dev"
+            npx wrangler deploy
+          fi
           ALIAS="pr-${{ github.event.pull_request.number }}"
           OUT=$(npx wrangler versions upload --preview-alias "$ALIAS" 2>&1) || { echo "$OUT"; exit 1; }
           echo "$OUT"
